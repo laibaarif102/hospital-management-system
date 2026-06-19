@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CureFlow</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container">
+            <a href="#" class="brand-logo">🏥 CureFlow Admin</a>
+            <ul class="nav-links">
+                <li><a href="admin-dashboard.html" class="active">Doctors Management</a></li>
+                <li><a href="patients.html">Patients List</a></li> <li><button id="logout-btn" class="btn btn-outline" style="padding: 0.4rem 1rem;">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container" style="padding-top: 2rem;">
+        <h1 id="welcome-message">Welcome, Admin</h1>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">Manage your hospital staff and doctors panel.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+            <div style="background: var(--surface-color); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border-color); height: fit-content;">
+                <h3 style="margin-bottom: 1rem; color: var(--secondary-color);">Add New Doctor</h3>
+                <div id="doctor-error" class="alert alert-danger" style="display:none;"></div>
+                <form id="add-doctor-form">
+                    <div class="form-group">
+                        <label for="docName">Doctor Name</label>
+                        <input type="text" id="docName" class="form-control" placeholder="Dr. Sarah Malik" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="docEmail">Email Address</label>
+                        <input type="email" id="docEmail" class="form-control" placeholder="sarah@hospital.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="docPassword">Temporary Password</label>
+                        <input type="password" id="docPassword" class="form-control" placeholder="Create temporary pass" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Register Doctor</button>
+                </form>
+            </div>
+
+            <div style="background: var(--surface-color); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border-color);">
+                <h3 style="color: var(--secondary-color);">Registered Doctors</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doctors-table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointments Management - CureFlow</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container">
+            <a href="#" class="brand-logo">🏥 CureFlow Scheduler</a>
+            <ul class="nav-links">
+                <li><a href="#" id="back-dashboard-link">← Back to Dashboard</a></li>
+                <li><a href="patients.html">Patients Registry</a></li>
+                <li><a href="appointments.html" class="active">Appointments Scheduler</a></li>
+                <li><button id="logout-btn" class="btn btn-outline" style="padding: 0.4rem 1rem;">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container" style="padding-top: 2rem; padding-bottom: 3rem;">
+        <h2 style="color: var(--secondary-color); margin-bottom: 0.5rem;">Patient Appointments Booking Engine</h2>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">Schedule appointments logs, process allocations, change confirmation statuses workflows directly.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem;">
+            <div style="background: var(--surface-color); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border-color); height: fit-content;">
+                <h3 style="margin-bottom: 1.25rem; color: var(--secondary-color);">Book Appointment Slip</h3>
+                
+                <form id="appointment-form">
+                    <div class="form-group">
+                        <label for="selectPatient">Select Patient Profile</label>
+                        <select id="selectPatient" class="form-control" required>
+                            <option value="" disabled selected>Choose registered patient...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="selectDoctor">Select Assigned Doctor</label>
+                        <select id="selectDoctor" class="form-control" required>
+                            <option value="" disabled selected>Choose active physician...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="appDate">Appointment Target Date</label>
+                        <input type="date" id="appDate" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Confirm Allocation Slip</button>
+                </form>
+            </div>
+
+            <div style="background: var(--surface-color); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border-color);">
+                <h3 style="color: var(--secondary-color); margin-bottom: 0.5rem;">All Scheduled Hospital Slips</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Patient</th>
+                                <th>Doctor</th>
+                                <th>Schedule Date</th>
+                                <th>Operational Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appointments-table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/storage.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = window.StorageApp.getCurrentUser();
+            if (!user || (user.role !== 'Admin' && user.role !== 'Receptionist')) {
+                alert("Access Denied! Restricted operational module.");
+                window.location.href = user ? `${user.role.toLowerCase()}-dashboard.html` : 'login.html';
+                return;
+            }
+
+            document.getElementById('back-dashboard-link').href = `${user.role.toLowerCase()}-dashboard.html`;
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                window.StorageApp.clearCurrentUser();
+                window.location.href = 'login.html';
+            });
+
+            // Past dates select karne par block constraint validation logic apply chain
+            const dateInput = document.getElementById('appDate');
+            const todayStr = new Date().toISOString().split('T')[0];
+            dateInput.min = todayStr;
+
+            const patientDropdown = document.getElementById('selectPatient');
+            const doctorDropdown = document.getElementById('selectDoctor');
+            const appointmentForm = document.getElementById('appointment-form');
+            const tableBody = document.getElementById('appointments-table-body');
+
+            // Dropdowns populating pipeline setups
+            const patientsList = window.StorageApp.getPatients();
+            patientsList.forEach(p => {
+                const opt = new document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.name} (${p.id})`;
+                patientDropdown.appendChild(opt);
+            });
+
+            const doctorsList = window.StorageApp.getUsers().filter(u => u.role === 'Doctor');
+            doctorsList.forEach(d => {
+                const opt = new document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.name;
+                doctorDropdown.appendChild(opt);
+            });
+
+            // Master Render functions tracking engine loop
+            const renderAppointments = () => {
+                tableBody.innerHTML = '';
+                const appointments = window.StorageApp.getAppointments();
+
+                if (appointments.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No recorded appointments currently found inside system database registry logs.</td></tr>`;
+                    return;
+                }
+
+                appointments.forEach(app => {
+                    const tr = document.createElement('tr');
+                    let badgeClass = `badge-${app.status.toLowerCase()}`;
+
+                    tr.innerHTML = `
+                        <td><strong>${app.patientName}</strong> <br><small style="color:var(--text-muted);">${app.patientId}</small></td>
+                        <td>${app.doctorName}</td>
+                        <td>${app.date}</td>
+                        <td>
+                            <select class="form-control status-updater-select" data-id="${app.id}" style="padding:0.2rem; font-size:0.85rem; display:inline-block; width:auto; margin-right:5px;">
+                                <option value="Pending" ${app.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                <option value="Confirmed" ${app.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                                <option value="Done" ${app.status === 'Done' ? 'selected' : ''}>Done</option>
+                            </select>
+                            <span class="badge ${badgeClass}">${app.status}</span>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+
+                // Status updates dropdown elements events intercept attachment handlers bindings
+                document.querySelectorAll('.status-updater-select').forEach(selectElem => {
+                    selectElem.addEventListener('change', (e) => {
+                        const targetId = e.target.getAttribute('data-id');
+                        const updatedStatus = e.target.value;
+                        window.StorageApp.updateAppointmentStatus(targetId, updatedStatus);
+                        renderAppointments(); // Re-render application outputs view layers layout updates panels
+                    });
+                });
+            };
+
+            // Intercept submit form tracking process flows
+            if (appointmentForm) {
+                appointmentForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+
+                    const pId = patientDropdown.value;
+                    const dId = doctorDropdown.value;
+                    const chosenDate = dateInput.value;
+
+                    const pObj = patientsList.find(p => p.id === pId);
+                    const dObj = doctorsList.find(d => d.id === dId);
+
+                    const newAppointment = {
+                        id: 'a' + String(Date.now()).slice(-4),
+                        patientId: pId,
+                        patientName: pObj.name,
+                        doctorId: dId,
+                        doctorName: dObj.name,
+                        date: chosenDate,
+                        status: 'Pending'
+                    };
+
+                    window.StorageApp.saveAppointment(newAppointment);
+                    appointmentForm.reset();
+                    renderAppointments();
+                });
+            }
+
+            renderAppointments();
+        });
+    </script>
+</body>
+</html>
